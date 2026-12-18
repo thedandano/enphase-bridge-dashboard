@@ -62,13 +62,13 @@ Each component fetches its own data via `useAutoRefresh<T>(fetchFn)` from `src/h
 - Billing year estimate (the True-up panel)
 - Inverter Heatmap
 
-`ChartPanel` renders, in order: range controls, the "Your bill" section (`BillSection`: Billing year
-estimate first, then Cost Over Time), Energy Flow paired beside Inverter Heatmap when both are visible,
+`ChartPanel` renders, in order: range controls, the "Your bill" section (`BillSection`: Cost Over Time
+first, then the Billing year estimate), Energy Flow paired beside Inverter Heatmap when both are visible,
 Inverter Performance, then Array layout.
 
 ### Cost Over Time panel
 
-`CostTimelinePanel` (second in the bill section) follows the top range selector and shows grid cost and credit across the
+`CostTimelinePanel` (first in the bill section) follows the top range selector and shows grid cost and credit across the
 clock, stacked by TOU period (it reuses `TrueupChart`, `VerdictBlock`, and `PeriodGrid`).
 Buckets are aligned to the local clock: hourly for today/24h, 6-hourly for 7d, daily for 30d.
 

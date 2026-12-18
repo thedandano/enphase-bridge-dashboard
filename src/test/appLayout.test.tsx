@@ -22,7 +22,7 @@ describe('App dashboard panel visibility', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('puts the billing year estimate before the selected-range cost in one bill section', () => {
+  it('puts the selected-range cost before the billing year estimate in one bill section', () => {
     render(
       <DisplayPrefsProvider>
         <App />
@@ -30,7 +30,7 @@ describe('App dashboard panel visibility', () => {
     );
     const bill = screen.getByRole('region', { name: 'Your bill' });
     const headings = within(bill).getAllByRole('heading').map((h) => h.textContent ?? '');
-    expect(headings).toEqual(['Your bill', 'Billing year estimate', 'Cost for TODAY']);
+    expect(headings).toEqual(['Your bill', 'Cost for TODAY', 'Billing year estimate']);
   });
 
   it('shows only the billing year estimate when Cost Over Time is off', () => {

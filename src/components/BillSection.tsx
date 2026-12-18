@@ -9,16 +9,16 @@ interface BillSectionProps {
   cost: Omit<ComponentProps<typeof CostTimelinePanel>, 'embedded'>;
 }
 
-/** One "Your bill" card: billing-year estimate leads, selected-range cost follows. */
+/** One "Your bill" card: selected-range cost leads, billing-year estimate follows. */
 export function BillSection({ showTrueup, showCost, cost }: BillSectionProps) {
   if (!showTrueup && !showCost) return null;
   return (
     <section className={styles.section} aria-labelledby="your-bill-title">
       <h2 id="your-bill-title" className={styles.title}>Your bill</h2>
-      {showTrueup && <TrueupPanel embedded />}
-      {showCost && (
-        <div className={showTrueup ? styles.secondary : undefined}>
-          <CostTimelinePanel {...cost} embedded />
+      {showCost && <CostTimelinePanel {...cost} embedded />}
+      {showTrueup && (
+        <div className={showCost ? styles.secondary : undefined}>
+          <TrueupPanel embedded />
         </div>
       )}
     </section>

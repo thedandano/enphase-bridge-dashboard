@@ -385,6 +385,7 @@ export function TrueupPanel({ embedded = false }: { embedded?: boolean }) {
       {estimate && (
         <>
           <VerdictBlock
+            compact={embedded}
             estimate={estimate}
             rateLabel={estimate.tou_schedule?.rate_label}
           />

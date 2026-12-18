@@ -77,7 +77,7 @@ export function CostTimelinePanel({ range, start, end, displayEnd, live, periodL
 
       {data && totals && (
         <>
-          <VerdictBlock compact={embedded} estimate={totals} rateLabel={data.estimates.at(-1)?.tou_schedule?.rate_label} />
+          <VerdictBlock estimate={totals} rateLabel={data.estimates.at(-1)?.tou_schedule?.rate_label} />
           <PeriodGrid breakdown={totals.breakdown} />
           <TrueupChart
             points={data.points}

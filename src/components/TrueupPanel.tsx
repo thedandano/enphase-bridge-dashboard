@@ -92,11 +92,13 @@ function sumBreakdown(
 }
 
 interface VerdictBlockProps {
+  /** Smaller amount, for a secondary verdict. */
+  compact?: boolean;
   estimate: EstimateTotals;
   rateLabel?: string;
 }
 
-export function VerdictBlock({ estimate, rateLabel }: VerdictBlockProps) {
+export function VerdictBlock({ estimate, rateLabel, compact = false }: VerdictBlockProps) {
   const net = roundCents(estimate.net_cost_usd);
   const totalCost = sumBreakdown(estimate.breakdown, 'import_cost_usd');
   const totalCredit = sumBreakdown(estimate.breakdown, 'export_credit_usd');
@@ -110,7 +112,7 @@ export function VerdictBlock({ estimate, rateLabel }: VerdictBlockProps) {
   const costPct = barTotal > 0 ? (totalCost / barTotal) * 100 : 50;
 
   return (
-    <div className={styles.verdictBlock}>
+    <div className={`${styles.verdictBlock} ${compact ? styles.verdictCompact : ''}`}>
       <span
         className={styles.verdictLabel}
         style={{ color: verdictColor }}
@@ -225,7 +227,8 @@ export function BillingHelp() {
 
 // --- Main component ---
 
-export function TrueupPanel() {
+/** `embedded` drops the card chrome and demotes the title when inside BillSection. */
+export function TrueupPanel({ embedded = false }: { embedded?: boolean }) {
   const [startDate, setStartDate] = useState<string>(
     () => readPinnedStart() ?? thirtyDaysAgoDateInput(),
   );
@@ -314,8 +317,10 @@ export function TrueupPanel() {
   const { isLoading, estimate, series, estimateError } = estimateState;
 
   return (
-    <div className={styles.panel}>
-      <h2 className={styles.title}>Billing year estimate</h2>
+    <div className={embedded ? styles.embedded : styles.panel}>
+      {embedded
+        ? <h3 className={styles.title}>Billing year estimate</h3>
+        : <h2 className={styles.title}>Billing year estimate</h2>}
       <BillingHelp />
 
       <div className={styles.dateRow}>

@@ -7,6 +7,16 @@
   gap: var(--gap);
 }
 
+.embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.verdictCompact .verdictValue {
+  font-size: 1.75rem;
+}
+
 .title {
   font-family: var(--font-ui);
   font-size: 1rem;
@@ -276,4 +286,9 @@
 .help p {
   margin: 0.375rem 0 0;
   line-height: 1.4;
+}
+
+.embedded .title {
+  font-size: 0.875rem;
+  color: var(--fg-muted);
 }

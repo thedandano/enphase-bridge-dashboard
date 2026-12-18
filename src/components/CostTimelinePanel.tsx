@@ -27,9 +27,11 @@ interface Props {
   /** Viewing today as it happens: each refresh reads the clock again. */
   live: boolean;
   periodLabel: string;
+  /** Inside BillSection: no card chrome, demoted title and verdict. */
+  embedded?: boolean;
 }
 
-export function CostTimelinePanel({ range, start, end, displayEnd, live, periodLabel }: Props) {
+export function CostTimelinePanel({ range, start, end, displayEnd, live, periodLabel, embedded = false }: Props) {
   const step = bucketStepFor(range);
   const { data, error, refetch } = useAutoRefresh(
     () => {
@@ -53,8 +55,10 @@ export function CostTimelinePanel({ range, start, end, displayEnd, live, periodL
   }, [error]);
 
   return (
-    <section className={styles.panel} aria-labelledby="cost-timeline-title">
-      <h2 id="cost-timeline-title" className={styles.title}>Cost Over Time · {periodLabel}</h2>
+    <section className={embedded ? styles.embedded : styles.panel} aria-labelledby="cost-timeline-title">
+      {embedded
+        ? <h3 id="cost-timeline-title" className={styles.title}>Cost for {periodLabel}</h3>
+        : <h2 id="cost-timeline-title" className={styles.title}>Cost for {periodLabel}</h2>}
 
       {!data && !error && <div className={styles.loading}>Loading costs…</div>}
 
@@ -73,7 +77,7 @@ export function CostTimelinePanel({ range, start, end, displayEnd, live, periodL
 
       {data && totals && (
         <>
-          <VerdictBlock estimate={totals} rateLabel={data.estimates.at(-1)?.tou_schedule?.rate_label} />
+          <VerdictBlock compact={embedded} estimate={totals} rateLabel={data.estimates.at(-1)?.tou_schedule?.rate_label} />
           <PeriodGrid breakdown={totals.breakdown} />
           <TrueupChart
             points={data.points}

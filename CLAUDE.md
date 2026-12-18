@@ -67,7 +67,7 @@ Inverter Performance, Cost Over Time, and the Billing year estimate each get the
 
 ### Cost Over Time panel
 
-`CostTimelinePanel` follows the top range selector and shows grid cost and credit across the
+`CostTimelinePanel` (second in the bill section) follows the top range selector and shows grid cost and credit across the
 clock, stacked by TOU period (it reuses `TrueupChart`, `VerdictBlock`, and `PeriodGrid`).
 Buckets are aligned to the local clock: hourly for today/24h, 6-hourly for 7d, daily for 30d.
 
@@ -101,7 +101,9 @@ The summary states the verdict in words — `CREDIT` / `OWED` / `BREAK EVEN` —
 (negative means credit). A two-segment balance bar shows import cost vs export credit
 proportionally.
 
-`TrueupChart` renders cost above the zero axis and credit below it (credits are negated
+`TrueupChart` has a three-item legend (Cost, Credit, Running balance). Bars stay stacked by TOU
+period (opacity), and the custom tooltip lists each period's dollars under Cost and Credit.
+It renders cost above the zero axis and credit below it (credits are negated
 in `toBucketPoints`, same convention as `toDisplayData`), stacked by TOU period. Hue
 encodes direction (import/export), opacity encodes period. A cumulative-net line on a
 right-hand axis shows when the balance flips to credit.

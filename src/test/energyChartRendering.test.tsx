@@ -85,6 +85,19 @@ it('does not draw gray outlines or incomplete dots for zero grid contributions',
   }
 });
 
+describe('EnergyChart series legend', () => {
+  it('names every series in plain words, in both chart styles', async () => {
+    vi.spyOn(touApi, 'fetchTouIntervals').mockResolvedValue({ timezone: 'UTC', intervals: [] } as unknown as TouIntervalsResponse);
+    vi.spyOn(energy, 'fetchWindows').mockResolvedValue({ windows, total: 3, limit: 3, offset: 0 });
+    render(<EnergyChart range="7d" start={1000} end={3700} limit={3} />);
+    const legend = await screen.findByLabelText('Energy series');
+    expect([...legend.querySelectorAll('li')].map((li) => li.textContent))
+      .toEqual(['Solar', 'From grid', 'Home use', 'Sent to grid']);
+    fireEvent.click(screen.getByRole('button', { name: /Area/ }));
+    expect(screen.getByLabelText('Energy series')).toBeInTheDocument();
+  });
+});
+
 describe('TOU chart overlays', () => {
   const tou: TouIntervalsResponse = {
     timezone: 'America/Los_Angeles', schedules: [{ id: 1, source_id: 'revision' }],
@@ -109,6 +122,8 @@ describe('TOU chart overlays', () => {
     expect(series.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelectorAll('.recharts-reference-area')).toHaveLength(2);
     expect(screen.getByLabelText('TOU background bands')).toBeInTheDocument();
+    expect([...container.querySelectorAll('svg text')].map((t) => t.textContent).join(' ')).not.toMatch(/peak/i);
+    expect(screen.queryByText(/Dashed lines/)).toBeNull();
     expect(container.querySelector('[data-tou-transition]')).toHaveAttribute('data-tou-transition', '1900');
     fireEvent.click(screen.getByRole('button', { name: /Area/ }));
     await vi.waitFor(() => expect(container.querySelectorAll('[data-tou-transition]')).toHaveLength(1));

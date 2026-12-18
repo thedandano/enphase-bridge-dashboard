@@ -58,12 +58,13 @@ Each component fetches its own data via `useAutoRefresh<T>(fetchFn)` from `src/h
 - Energy Chart
 - Inverter Performance
 - Array Health
-- Cost Over Time
+- Cost for selected range (the Cost Over Time panel)
 - Billing year estimate (the True-up panel)
 - Inverter Heatmap
 
-`ChartPanel` pairs Energy Flow beside Inverter Heatmap when both are visible. Below that,
-Inverter Performance, Cost Over Time, and the Billing year estimate each get their own full-width row, in that order.
+`ChartPanel` renders, in order: range controls, the "Your bill" section (`BillSection`: Billing year
+estimate first, then Cost Over Time), Energy Flow paired beside Inverter Heatmap when both are visible,
+Inverter Performance, then Array layout.
 
 ### Cost Over Time panel
 

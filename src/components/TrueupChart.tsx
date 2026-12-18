@@ -230,7 +230,7 @@ export function TrueupChart({
         </p>
       )}
       <p className={styles.chartHint}>
-        Bars: cost above the line, credit below. Line: running net — below zero means
+        Bars: cost above the line, credit below. Line: running balance — below zero means
         you're ahead.
       </p>
     </div>

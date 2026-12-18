@@ -5,6 +5,8 @@ import {
   formatKwh,
   formatRelativeTime,
   formatSignedPercent,
+  isUnderperforming,
+  underperformText,
 } from '@/utils/inverterDailyTotals';
 import type { SnapshotItem } from '@/api/types';
 
@@ -152,5 +154,27 @@ describe('formatRelativeTime', () => {
 
   it('clamps future timestamps to "just now"', () => {
     expect(formatRelativeTime(NOW + 100, NOW)).toBe('just now');
+  });
+});
+
+describe('isUnderperforming', () => {
+  it('flags only below 85% of the median, not the leader', () => {
+    expect(isUnderperforming(84, 100, false)).toBe(true);
+    expect(isUnderperforming(85, 100, false)).toBe(false);
+    expect(isUnderperforming(100, 100, false)).toBe(false);
+  });
+
+  it('never flags while the period is live', () => {
+    expect(isUnderperforming(10, 100, true)).toBe(false);
+  });
+
+  it('does not flag when the median is zero', () => {
+    expect(isUnderperforming(0, 0, false)).toBe(false);
+  });
+});
+
+describe('underperformText', () => {
+  it('states the shortfall in plain words', () => {
+    expect(underperformText(-0.4)).toBe('Made 40% less than most inverters this period');
   });
 });

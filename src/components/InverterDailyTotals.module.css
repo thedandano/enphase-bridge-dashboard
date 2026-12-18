@@ -293,14 +293,6 @@
   margin-top: 0.15rem;
 }
 
-/* On touch devices the row tooltip would never naturally trigger;
-   suppress to avoid stale state and any chance of off-viewport overflow. */
-@media (hover: none) {
-  .tooltip {
-    display: none;
-  }
-}
-
 @media (max-width: 640px) {
   .section {
     padding: 1rem 0.75rem 0.75rem;

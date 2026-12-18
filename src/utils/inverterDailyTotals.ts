@@ -53,6 +53,19 @@ export function computeMedian(values: readonly number[]): number {
     : sorted[mid];
 }
 
+/** An inverter is flagged below this share of the period median. */
+export const UNDERPERFORM_THRESHOLD = 0.85;
+
+/** Flag only finished periods: partial-day totals swing with shade. */
+export function isUnderperforming(whTotal: number, median: number, live: boolean): boolean {
+  return !live && median > 0 && whTotal < median * UNDERPERFORM_THRESHOLD;
+}
+
+/** Plain-words flag text, e.g. "Made 40% less than most inverters this period". */
+export function underperformText(deviation: number): string {
+  return `Made ${Math.round(-deviation * 100)}% less than most inverters this period`;
+}
+
 export function formatSignedPercent(fraction: number, decimals = 1): string {
   const pct = fraction * 100;
   if (Math.abs(pct) < Math.pow(10, -decimals) / 2) return `0%`;

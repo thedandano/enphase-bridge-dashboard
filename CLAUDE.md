@@ -131,7 +131,7 @@ Performance, Inverter Heatmap) show a "Try again" button.
 Heatmap rows are sorted by **time of peak production** (earliest peak first), tie-broken by
 peak magnitude then serial; all-zero inverters sort last.
 
-`InverterDailyTotals` summarizes per-inverter performance for the selected time range, comparing each inverter to the period median and leader. It highlights rows below 90% of the period leader and uses compact deviation dots with off-scale markers.
+`InverterDailyTotals` summarizes per-inverter performance for the selected time range, comparing each inverter to the period median. One baseline drives both the percent and the flag: rows below 85% of the median (`UNDERPERFORM_THRESHOLD`) get the ⚠ flag, worded in plain text ("Made N% less than most inverters this period"). No flags while the live today range is in progress, since partial-day totals swing with shade. Rows are keyboard-focusable and tappable to show the same detail tooltip. It uses compact deviation dots with off-scale markers.
 
 `InverterHeatmap` fetches all snapshot pages for the selected range up to its cap. It has two modes:
 

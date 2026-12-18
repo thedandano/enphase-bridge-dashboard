@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
 import { useInverterHistory } from '@/hooks/useInverterHistory';
 import {
   computeDailyTotals,
@@ -6,12 +6,14 @@ import {
   formatKwh,
   formatRelativeTime,
   formatSignedPercent,
+  isUnderperforming,
+  underperformText,
+  UNDERPERFORM_THRESHOLD,
   type DailyTotalRow,
 } from '@/utils/inverterDailyTotals';
 import { localMidnightUnix } from '@/hooks/useTimeRange';
 import styles from './InverterDailyTotals.module.css';
 
-const UNDERPERFORM_THRESHOLD = 0.9;
 // Soft tick — the "concerning" threshold, drawn as a marker on the track.
 const DEVIATION_RANGE_SOFT = 0.10;
 // Hard render range — values within this map to the visible track.
@@ -36,23 +38,20 @@ interface RowDerived {
   offscaleSide: 'left' | 'right' | null;
   dotLeft: number;
   underperforming: boolean;
-  pctOfLeader: number;
 }
 
 function deriveRow(
   row: DailyTotalRow,
   median: number,
-  peakWh: number,
+  live: boolean,
 ): RowDerived {
   const deviation = median > 0 ? (row.whTotal - median) / median : 0;
   const isOffscale = Math.abs(deviation) > DEVIATION_RANGE_HARD;
   const offscaleSide = !isOffscale ? null : deviation < 0 ? 'left' : 'right';
   const normalized = clamp(deviation / DEVIATION_RANGE_HARD, -1, 1);
   const dotLeft = 50 + normalized * 50;
-  const underperforming =
-    peakWh > 0 && row.whTotal < peakWh * UNDERPERFORM_THRESHOLD;
-  const pctOfLeader = peakWh > 0 ? row.whTotal / peakWh : 0;
-  return { row, deviation, isOffscale, offscaleSide, dotLeft, underperforming, pctOfLeader };
+  const underperforming = isUnderperforming(row.whTotal, median, live);
+  return { row, deviation, isOffscale, offscaleSide, dotLeft, underperforming };
 }
 
 interface TooltipState {
@@ -68,6 +67,7 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
   const { data: history, error, refetch } = useInverterHistory(start, end, live);
   const data = history?.key === requestKey ? history.data : null;
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const tooltipId = useId();
 
   useEffect(() => {
     if (error) console.warn('Inverter performance: history fetch failed', error);
@@ -78,10 +78,6 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
     return computeDailyTotals(data.snapshots);
   }, [data]);
 
-  const peakWh = useMemo(
-    () => rows.reduce((m, r) => Math.max(m, r.whTotal), 0),
-    [rows],
-  );
   const totalWh = useMemo(
     () => rows.reduce((sum, r) => sum + r.whTotal, 0),
     [rows],
@@ -91,17 +87,15 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
     [rows],
   );
   const activeCount = rows.filter((r) => r.wasActive).length;
-  const hasUnderperformer = rows.some(
-    (r) => peakWh > 0 && r.whTotal < peakWh * UNDERPERFORM_THRESHOLD,
-  );
+  const hasUnderperformer = rows.some((r) => isUnderperforming(r.whTotal, median, live));
 
   const derivedBySerial = useMemo(() => {
     const map = new Map<string, RowDerived>();
     for (const row of rows) {
-      map.set(row.serial, deriveRow(row, median, peakWh));
+      map.set(row.serial, deriveRow(row, median, live));
     }
     return map;
-  }, [rows, median, peakWh]);
+  }, [rows, median, live]);
 
   const tooltipDerived = tooltip ? derivedBySerial.get(tooltip.serial) : null;
 
@@ -137,6 +131,30 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
 
   const handleMouseLeave = () => setTooltip(null);
 
+  // Keyboard focus shows the same detail, anchored under the row.
+  const handleFocus = (e: FocusEvent<HTMLLIElement>) => {
+    const serial = e.currentTarget.dataset.serial;
+    if (!serial) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      serial,
+      x: rect.left,
+      y: rect.bottom,
+      nowSeconds: Math.floor(Date.now() / 1000),
+    });
+  };
+
+  // Tap on touch: mouse move never fires, so a click opens (or closes) the detail.
+  const handleClick = (e: MouseEvent<HTMLLIElement>) => {
+    const serial = e.currentTarget.dataset.serial;
+    if (!serial) return;
+    if (tooltip?.serial === serial) {
+      setTooltip(null);
+      return;
+    }
+    handleFocus(e as unknown as FocusEvent<HTMLLIElement>);
+  };
+
   return (
     <section className={styles.section}>
       {error && (
@@ -162,7 +180,7 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
               <>
                 <span className={styles.summaryDivider}>·</span>
                 <span className={styles.summaryChip}>
-                  <span aria-hidden="true">⚠</span> below 90% of leader
+                  <span aria-hidden="true">⚠</span> below {Math.round(UNDERPERFORM_THRESHOLD * 100)}% of median
                 </span>
               </>
             )}
@@ -192,7 +210,17 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
           {rows.map((row) => {
             const d = derivedBySerial.get(row.serial)!;
             return (
-              <li key={row.serial} className={styles.row} data-serial={row.serial}>
+              <li
+                key={row.serial}
+                className={styles.row}
+                data-serial={row.serial}
+                tabIndex={0}
+                aria-describedby={tooltip?.serial === row.serial ? tooltipId : undefined}
+                onFocus={handleFocus}
+                onBlur={handleMouseLeave}
+                onClick={handleClick}
+                onKeyDown={(e) => { if (e.key === 'Escape') setTooltip(null); }}
+              >
                 <span className={styles.serial}>{row.serial}</span>
                 <span className={styles.dotTrack} aria-hidden="true">
                   <span className={styles.trackLine} />
@@ -230,7 +258,8 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
                 <span className={styles.kwh}>{formatKwh(row.whTotal)}</span>
                 <span
                   className={d.underperforming ? styles.warn : styles.warnHidden}
-                  aria-label={d.underperforming ? 'Below 90% of leader' : undefined}
+                  role={d.underperforming ? 'img' : undefined}
+                  aria-label={d.underperforming ? underperformText(d.deviation) : undefined}
                 >
                   {d.underperforming ? '⚠' : ''}
                 </span>
@@ -244,6 +273,7 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
         <div
           className={styles.tooltip}
           role="tooltip"
+          id={tooltipId}
           style={{
             left: tooltip.x + 16,
             top: tooltip.y + 16,
@@ -252,9 +282,10 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
           <div className={styles.tooltipSerial}>{tooltipDerived.row.serial}</div>
           <div className={styles.tooltipMetrics}>
             {formatSignedPercent(tooltipDerived.deviation)} vs median
-            {' · '}
-            {Math.round(tooltipDerived.pctOfLeader * 100)}% of leader
           </div>
+          {tooltipDerived.underperforming && (
+            <div className={styles.tooltipMeta}>{underperformText(tooltipDerived.deviation)}</div>
+          )}
           <div className={styles.tooltipMeta}>
             {tooltipDerived.row.isOnline ? 'Online' : 'Offline'}
             {' · '}

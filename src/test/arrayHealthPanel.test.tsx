@@ -156,4 +156,6 @@ it('does not flag any inverter while the live range is in progress', async () =>
   await screen.findByText('E');
   expect(screen.queryByRole('img')).toBeNull();
   expect(screen.queryByText(/of median/)).toBeNull();
+  // A big shortfall on a live day stays neutral: no orange percent.
+  expect(screen.getByText('−75.0%').className).not.toMatch(/deviationAlert/);
 });

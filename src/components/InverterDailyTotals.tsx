@@ -229,11 +229,11 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
                   <span className={styles.centerline} />
                   {d.isOffscale ? (
                     <span
-                      className={
-                        d.offscaleSide === 'left'
-                          ? `${styles.offscale} ${styles.offscaleLeft}`
-                          : `${styles.offscale} ${styles.offscaleRight}`
-                      }
+                      className={[
+                        styles.offscale,
+                        d.offscaleSide === 'left' ? styles.offscaleLeft : styles.offscaleRight,
+                        d.underperforming ? styles.offscaleAlert : '',
+                      ].join(' ')}
                     />
                   ) : (
                     <span
@@ -248,7 +248,7 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
                 </span>
                 <span
                   className={
-                    d.underperforming || d.isOffscale
+                    d.underperforming
                       ? `${styles.deviation} ${styles.deviationAlert}`
                       : styles.deviation
                   }

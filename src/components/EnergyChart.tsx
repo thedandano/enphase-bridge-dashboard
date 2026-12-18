@@ -34,6 +34,11 @@ const SERIES = [
   { key: "wh_grid_export", label: "Grid export", legend: "Sent to grid", color: "var(--chart-grid)", opacity: 0.68, stack: "demand" },
 ] as const;
 
+const LEGEND_SIDES = [
+  { stack: "supply", heading: "Above the line" },
+  { stack: "demand", heading: "Below the line" },
+] as const;
+
 // Recharts' default bar cursor fills the whole category band, which reads as
 // another bar. Draw a thin centred line instead.
 const HOVER_CURSOR_WIDTH = 2;
@@ -317,14 +322,20 @@ export function EnergyChart({ range, start, end, displayEnd = end, limit, onWind
         )}
 
       {!isEmpty && (
-        <ul className={styles.seriesLegend} aria-label="Energy series">
-          {SERIES.map((s) => (
-            <li key={s.key}>
-              <i aria-hidden="true" style={{ background: s.color, opacity: s.opacity }} />
-              {s.legend}
-            </li>
+        <div className={styles.seriesLegendGroup}>
+          {LEGEND_SIDES.map(({ stack, heading }) => (
+            // Grid import and export share one grey, so the side of the line names them.
+            <ul key={stack} className={styles.seriesLegend} aria-label={heading}>
+              <li className={styles.legendSide}>{heading}</li>
+              {SERIES.filter((s) => s.stack === stack).map((s) => (
+                <li key={s.key}>
+                  <i aria-hidden="true" style={{ background: s.color, opacity: s.opacity }} />
+                  {s.legend}
+                </li>
+              ))}
+            </ul>
           ))}
-        </ul>
+        </div>
       )}
       {intervals.length > 0 && (
         <div className={styles.touLegend} aria-label="TOU background bands">

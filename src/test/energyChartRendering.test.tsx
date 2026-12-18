@@ -86,15 +86,17 @@ it('does not draw gray outlines or incomplete dots for zero grid contributions',
 });
 
 describe('EnergyChart series legend', () => {
-  it('names every series in plain words, in both chart styles', async () => {
+  it('names every series in plain words by side of the line, in both chart styles', async () => {
     vi.spyOn(touApi, 'fetchTouIntervals').mockResolvedValue({ timezone: 'UTC', intervals: [] } as unknown as TouIntervalsResponse);
     vi.spyOn(energy, 'fetchWindows').mockResolvedValue({ windows, total: 3, limit: 3, offset: 0 });
     render(<EnergyChart range="7d" start={1000} end={3700} limit={3} />);
-    const legend = await screen.findByLabelText('Energy series');
-    expect([...legend.querySelectorAll('li')].map((li) => li.textContent))
-      .toEqual(['Solar', 'From grid', 'Home use', 'Sent to grid']);
+    const names = (label: string) =>
+      [...screen.getByLabelText(label).querySelectorAll('li')].map((li) => li.textContent);
+    await screen.findByLabelText('Above the line');
+    expect(names('Above the line')).toEqual(['Above the line', 'Solar', 'From grid']);
+    expect(names('Below the line')).toEqual(['Below the line', 'Home use', 'Sent to grid']);
     fireEvent.click(screen.getByRole('button', { name: /Area/ }));
-    expect(screen.getByLabelText('Energy series')).toBeInTheDocument();
+    expect(screen.getByLabelText('Above the line')).toBeInTheDocument();
   });
 });
 

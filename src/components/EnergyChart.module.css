@@ -90,12 +90,24 @@
   opacity: 0.8;
 }
 
+.seriesLegendGroup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.legendSide {
+  color: var(--fg-muted);
+}
+
 .seriesLegend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem 1rem;
-  margin: 0.75rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--font-ui);

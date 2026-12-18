@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { TimeRange } from '@/api/types';
 import { fetchCostTimeline } from '@/api/tou';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
@@ -30,7 +31,7 @@ interface Props {
 
 export function CostTimelinePanel({ range, start, end, displayEnd, live, periodLabel }: Props) {
   const step = bucketStepFor(range);
-  const { data, error } = useAutoRefresh(
+  const { data, error, refetch } = useAutoRefresh(
     () => {
       // ChartPanel only re-renders on user input, so a live `end` prop goes stale.
       const now = Math.floor(Date.now() / 1000);
@@ -47,6 +48,10 @@ export function CostTimelinePanel({ range, start, end, displayEnd, live, periodL
   const excluded = data?.estimates.reduce((n, e) => n + e.excluded_window_count, 0) ?? 0;
   const errorInfo = error ? getErrorMessage(error) : null;
 
+  useEffect(() => {
+    if (error) console.warn('Cost over time: estimate fetch failed', error);
+  }, [error]);
+
   return (
     <section className={styles.panel} aria-labelledby="cost-timeline-title">
       <h2 id="cost-timeline-title" className={styles.title}>Cost Over Time · {periodLabel}</h2>
@@ -60,6 +65,9 @@ export function CostTimelinePanel({ range, start, end, displayEnd, live, periodL
           }`}
         >
           {errorInfo.message}
+          {errorInfo.type === 'generic' && (
+            <button type="button" onClick={refetch}>Try again</button>
+          )}
         </div>
       )}
 

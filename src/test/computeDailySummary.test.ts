@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeDailySummary, toEnergy } from '@/utils/dailySummary';
+import { computeDailySummary, formatGridToday, toEnergy } from '@/utils/dailySummary';
 import type { WindowItem } from '@/api/types';
 
 const makeWindow = (overrides: Partial<WindowItem> = {}): WindowItem => ({
@@ -58,5 +58,14 @@ describe('toEnergy', () => {
     expect(toEnergy(1000)).toBe('1.00 kWh');
     expect(toEnergy(5330)).toBe('5.33 kWh');
     expect(toEnergy(12500)).toBe('12.50 kWh');
+  });
+});
+
+describe('formatGridToday', () => {
+  it('uses kWh and says which way the energy went', () => {
+    expect(formatGridToday(1200)).toBe('1.20 kWh to grid');
+    expect(formatGridToday(-524)).toBe('524 Wh from grid');
+    expect(formatGridToday(-1500)).toBe('1.50 kWh from grid');
+    expect(formatGridToday(0.4)).toBe('0 Wh');
   });
 });

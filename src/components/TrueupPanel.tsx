@@ -3,6 +3,7 @@ import { fetchTrueupEstimate, fetchTrueupSeries, type TrueupSeries } from '@/api
 import type { EstimateResponse, PeriodDetail } from '@/api/types';
 import { addDays } from '@/utils/trueupBuckets';
 import type { EstimateTotals } from '@/utils/costTimeline';
+import { formatNetCost } from '@/utils/formatters';
 import { getErrorMessage, TRUEUP_REFRESH_MS, type ErrorInfo } from '@/utils/trueupEstimate';
 import { TrueupChart } from './TrueupChart';
 import styles from './TrueupPanel.module.css';
@@ -77,15 +78,10 @@ function estimateReducer(state: EstimateState, action: EstimateAction): Estimate
   }
 }
 
-function formatNetCost(net: number): string {
-  const amount = `$${formatUsd(Math.abs(net))}`;
-  return net > 0 ? `(${amount})` : amount;
-}
-
 // --- Verdict block ---
 
 // net_cost_usd is positive when the user owes, negative when they're in credit.
-// The headline stays unsigned; period-card owed amounts use parentheses.
+// The headline stays unsigned; period cards spell out Owed / Credit.
 function sumBreakdown(
   breakdown: EstimateResponse['breakdown'],
   field: 'import_cost_usd' | 'export_credit_usd',
@@ -148,7 +144,7 @@ export function VerdictBlock({ estimate, rateLabel }: VerdictBlockProps) {
         />
       </div>
 
-      {rateLabel && <span className={styles.scheduleLabel}>{rateLabel}</span>}
+      {rateLabel && <span className={styles.scheduleLabel}>Rate plan: {rateLabel}</span>}
     </div>
   );
 }
@@ -171,7 +167,7 @@ export function PeriodGrid({ breakdown }: { breakdown: EstimateResponse['breakdo
 }
 
 function PeriodCard({ label, detail }: PeriodCardProps) {
-  // Positive backend net means money owed, displayed in parentheses.
+  // Positive backend net means money owed (see formatNetCost).
   const net = detail.import_cost_usd - detail.export_credit_usd;
   const netEnergy = detail.import_kwh - detail.export_kwh;
   const netColor = net === 0 ? 'var(--fg)' : net < 0 ? 'var(--green)' : 'var(--red)';
@@ -201,11 +197,29 @@ function PeriodCard({ label, detail }: PeriodCardProps) {
           <span className={styles.metricValue}>{netEnergy.toFixed(2)}</span>
         </div>
         <div className={`${styles.metricCell} ${styles.periodNet}`}>
-          <span className={styles.metricLabel}>Net Cost</span>
+          <span className={styles.metricLabel}>Net cost</span>
           <span className={styles.metricValue} style={{ color: netColor }}>{formatNetCost(net)}</span>
         </div>
       </div>
     </div>
+  );
+}
+
+// --- Help ---
+
+export function BillingHelp() {
+  return (
+    <details className={styles.help}>
+      <summary>What is this?</summary>
+      <p>
+        Your billing year ends with a true-up: the utility adds up what you bought from the grid
+        and what you sent to it, and you pay or get credit for the difference. This shows where
+        that is heading.
+      </p>
+      <p>
+        Peak hours cost the most per kWh. Off-peak and super off-peak hours cost less.
+      </p>
+    </details>
   );
 }
 
@@ -273,6 +287,7 @@ export function TrueupPanel() {
       ]);
       dispatchEstimate({ type: 'fetch_success', estimate: result, series });
     } catch (err) {
+      console.warn('Billing year estimate fetch failed; showing a plain-language error', err);
       dispatchEstimate({ type: 'fetch_error', error: getErrorMessage(err) });
     }
   }, []); // stable — no deps
@@ -300,7 +315,8 @@ export function TrueupPanel() {
 
   return (
     <div className={styles.panel}>
-      <h2 className={styles.title}>TOU / True-up Estimate</h2>
+      <h2 className={styles.title}>Billing year estimate</h2>
+      <BillingHelp />
 
       <div className={styles.dateRow}>
         <label className={styles.dateLabel}>
@@ -353,6 +369,11 @@ export function TrueupPanel() {
           }`}
         >
           {estimateError.message}
+          {estimateError.type === 'generic' && (
+            <button type="button" className={styles.fetchBtn} onClick={() => void doFetch()}>
+              Try again
+            </button>
+          )}
         </div>
       )}
 

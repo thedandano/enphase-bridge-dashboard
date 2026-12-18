@@ -16,7 +16,7 @@ describe('App dashboard panel visibility', () => {
       </DisplayPrefsProvider>,
     );
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '');
-    const order = [/Inverter Performance/i, /Cost Over Time/, /True-up Estimate/]
+    const order = [/Inverter Performance/i, /Cost Over Time/, /Billing year estimate/]
       .map((pattern) => headings.findIndex((text) => pattern.test(text)));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -41,7 +41,7 @@ describe('App dashboard panel visibility', () => {
     // Array layout entry remains visible while readings load.
     expect(screen.getByRole('region', { name: 'Array layout' })).toBeInTheDocument();
     // TrueupPanel now renders inside ChartPanel.
-    expect(screen.getByRole('heading', { name: 'TOU / True-up Estimate' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Billing year estimate' })).toBeInTheDocument();
   });
 
   it('shows TrueupPanel and hides ArrayHealthPanel when only arrayHealth is false', () => {
@@ -53,7 +53,7 @@ describe('App dashboard panel visibility', () => {
     );
     expect(screen.queryByRole('region', { name: 'Array layout' })).toBeNull();
     // TrueupPanel still visible inside ChartPanel.
-    expect(screen.getByRole('heading', { name: 'TOU / True-up Estimate' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Billing year estimate' })).toBeInTheDocument();
   });
 
   it('shows ArrayHealthPanel and hides TrueupPanel when only trueup is false', () => {
@@ -65,7 +65,7 @@ describe('App dashboard panel visibility', () => {
     );
     expect(screen.getByRole('region', { name: 'Array layout' })).toBeInTheDocument();
     // TrueupPanel heading absent, ArrayHealthPanel still renders below charts.
-    expect(screen.queryByRole('heading', { name: 'TOU / True-up Estimate' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Billing year estimate' })).toBeNull();
   });
 
   it('hides both panels when arrayHealth and trueup are both false', () => {
@@ -77,7 +77,7 @@ describe('App dashboard panel visibility', () => {
       </DisplayPrefsProvider>,
     );
     expect(screen.queryByRole('region', { name: 'Array layout' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'TOU / True-up Estimate' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Billing year estimate' })).toBeNull();
   });
 });
 

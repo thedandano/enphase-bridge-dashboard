@@ -16,7 +16,7 @@ export function useAutoRefresh<T>(
   deps: readonly unknown[] = [],
   enabled = true,
   baseInterval = BASE_INTERVAL,
-): { data: T | null; error: Error | null; secondsUntilRefresh: number } {
+): { data: T | null; error: Error | null; secondsUntilRefresh: number; refetch: () => void } {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(baseInterval);
@@ -108,5 +108,8 @@ export function useAutoRefresh<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doFetch, enabled, ...deps]); // doFetch is stable; deps trigger re-fetch when they change
 
-  return { data, error, secondsUntilRefresh };
+  // Manual retry; the in-flight guard in doFetch makes a double click harmless.
+  const refetch = useCallback(() => { void doFetch(); }, [doFetch]);
+
+  return { data, error, secondsUntilRefresh, refetch };
 }

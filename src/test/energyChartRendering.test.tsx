@@ -63,7 +63,7 @@ describe('EnergyChart rendering', () => {
   });
 
   it('renders finite coordinates for zero-only windows in both styles', async () => {
-    vi.spyOn(refresh, 'useAutoRefresh').mockReturnValue({ data: { windows: windows.map((w) => ({ ...w, wh_produced: 0, wh_consumed: 0, wh_grid_import: 0, wh_grid_export: 0 })), total: 3, limit: 3, offset: 0 }, error: null, secondsUntilRefresh: 30 });
+    vi.spyOn(refresh, 'useAutoRefresh').mockReturnValue({ data: { windows: windows.map((w) => ({ ...w, wh_produced: 0, wh_consumed: 0, wh_grid_import: 0, wh_grid_export: 0 })), total: 3, limit: 3, offset: 0 }, error: null, secondsUntilRefresh: 30, refetch: vi.fn() });
     const { container } = render(<EnergyChart range="24h" start={1000} end={3700} limit={3} />);
     expect(mirroredMaxWh(windows.map((w) => ({ ...w, wh_produced: 0, wh_consumed: 0, wh_grid_import: 0, wh_grid_export: 0 })))).toBe(1000);
     await vi.waitFor(() => expect(container.querySelector('.recharts-surface')).toBeInTheDocument());

@@ -44,7 +44,7 @@ describe('Header', () => {
     vi.spyOn(autoRefreshModule, 'useAutoRefresh').mockReturnValue({
       data: makeHealth(),
       error: new Error('network error'),
-      secondsUntilRefresh: 25,
+      secondsUntilRefresh: 25, refetch: vi.fn(),
     });
     render(<Header />);
     expect(screen.getByText('STALE')).toBeInTheDocument();

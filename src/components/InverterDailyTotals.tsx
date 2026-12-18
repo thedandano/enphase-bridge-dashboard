@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useInverterHistory } from '@/hooks/useInverterHistory';
 import {
   computeDailyTotals,
@@ -65,9 +65,13 @@ interface TooltipState {
 export function InverterDailyTotals({ start, end, periodLabel, live = false }: Props) {
   const rangeStart = live ? localMidnightUnix() : start;
   const requestKey = `${rangeStart}:${live ? 'live' : end}`;
-  const { data: history, error } = useInverterHistory(start, end, live);
+  const { data: history, error, refetch } = useInverterHistory(start, end, live);
   const data = history?.key === requestKey ? history.data : null;
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+
+  useEffect(() => {
+    if (error) console.warn('Inverter performance: history fetch failed', error);
+  }, [error]);
 
   const rows = useMemo(() => {
     if (!data) return [];
@@ -135,7 +139,12 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
 
   return (
     <section className={styles.section}>
-      {error && <p role="status">Inverter energy history unavailable: {error.message}</p>}
+      {error && (
+        <p role="status">
+          Couldn't load inverter readings. Check the bridge is running, then try again.{' '}
+          <button type="button" onClick={refetch}>Try again</button>
+        </p>
+      )}
       {history?.key === requestKey && history.incomplete && <p role="status">Inverter energy history is incomplete. Totals are partial.</p>}
       <div className={styles.header}>
         <div className={styles.titleGroup}>

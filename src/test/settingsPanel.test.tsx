@@ -30,7 +30,7 @@ describe('SettingsPanel', () => {
     expect(screen.getByLabelText('Energy Chart')).toBeInTheDocument();
     expect(screen.getByLabelText('Inverter Performance')).toBeInTheDocument();
     expect(screen.getByLabelText('Array Health')).toBeInTheDocument();
-    expect(screen.getByLabelText('True-up')).toBeInTheDocument();
+    expect(screen.getByLabelText('Billing year estimate')).toBeInTheDocument();
     expect(screen.getByLabelText('Inverter Heatmap')).toBeInTheDocument();
   });
 
@@ -40,7 +40,7 @@ describe('SettingsPanel', () => {
     ['Inverter Performance', 'inverterTotals'],
     ['Array Health', 'arrayHealth'],
     ['Cost Over Time', 'costTimeline'],
-    ['True-up', 'trueup'],
+    ['Billing year estimate', 'trueup'],
     ['Inverter Heatmap', 'inverterHeatmap'],
   ] as const)('clicking "%s" calls toggleComponent with "%s"', (label, key) => {
     render(<SettingsPanel onClose={vi.fn()} />);

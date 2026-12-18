@@ -14,16 +14,16 @@ export function getErrorMessage(err: unknown): ErrorInfo {
     if (err.code === 'no_tou_schedule') {
       return {
         type: 'no_schedule',
-        message:
-          'TOU not configured — configure OpenEI in bridge config.toml',
+        message: "Your rate plan isn't set up yet, so costs can't be estimated.",
       };
     }
     if (err.code === 'insufficient_data') {
       return { type: 'no_data', message: 'No energy data for the selected period' };
     }
   }
+  // Raw detail is not for the user; callers log `err` with console.warn.
   return {
     type: 'generic',
-    message: err instanceof Error ? err.message : 'Unknown error',
+    message: "Couldn't load the estimate. Check the bridge is running, then try again.",
   };
 }

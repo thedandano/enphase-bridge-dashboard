@@ -261,3 +261,19 @@
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
 }
+
+.help {
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+}
+
+.help summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.help p {
+  margin: 0.375rem 0 0;
+  line-height: 1.4;
+}

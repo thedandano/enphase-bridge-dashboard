@@ -103,3 +103,11 @@ export function toDisplayData(windows: readonly WindowItem[]): WindowItem[] {
     };
   });
 }
+
+// Net cost in words so the meaning never rests on colour alone. Positive net
+// means money owed; negative means credit. The amount is always unsigned.
+export function formatNetCost(net: number): string {
+  if (net === 0) return 'Even';
+  const amount = `$${Math.abs(net).toFixed(2)}`;
+  return net > 0 ? `Owed ${amount}` : `Credit ${amount}`;
+}

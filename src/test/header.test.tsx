@@ -83,13 +83,13 @@ describe('Header', () => {
     });
   });
 
-  it('tooltip shows "Data at:" with a formatted time', async () => {
+  it('shows the last update time next to the status', async () => {
     vi.spyOn(clientModule, 'apiFetch').mockResolvedValue(makeHealth());
     render(<Header />);
-    await waitFor(() => expect(screen.getByText(/Data at:/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^Updated \d{1,2}:\d{2}/)).toBeInTheDocument());
   });
 
-  it('tooltip shows "No data yet" when last_window_start is null', async () => {
+  it('shows "No data yet" when last_window_start is null', async () => {
     vi.spyOn(clientModule, 'apiFetch').mockResolvedValue(
       makeHealth({ last_window_start: null }),
     );

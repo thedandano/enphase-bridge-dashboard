@@ -3,7 +3,7 @@ import {
   XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import type { TrueupBucketPoint } from '@/utils/trueupBuckets';
-import { CHART_FONT, CHART_FONT_UI } from '@/utils/formatters';
+import { CHART_FONT, CHART_FONT_UI, roundCents } from '@/utils/formatters';
 import styles from './TrueupChart.module.css';
 
 // Hue encodes direction (import vs export), opacity encodes TOU period. Keeps
@@ -88,7 +88,7 @@ interface BucketTooltipProps {
 function BucketTooltip({ active, label, payload, formatLabel }: BucketTooltipProps) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
-  const balance = point.cumulative_net;
+  const balance = roundCents(point.cumulative_net);
   return (
     <div className={styles.tooltip}>
       <div>{typeof label === 'number' ? formatLabel(label) : ''}</div>

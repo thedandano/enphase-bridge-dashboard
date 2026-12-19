@@ -26,11 +26,17 @@ interface Props {
 
 // Separate stacks keep zero grid flow on its own side of the axis. Recharts
 // signed stacking otherwise sends zero export points to the positive stack.
+// `label` names the series in both the legend and the hover tooltip.
 const SERIES = [
-  { key: "wh_produced", label: "Production", color: "var(--signal-production)", opacity: 1, stack: "supply" },
-  { key: "wh_grid_import", label: "Grid import", color: "var(--chart-grid)", opacity: 0.75, stack: "supply" },
-  { key: "wh_consumed", label: "Consumption", color: "var(--signal-consumption)", opacity: 1, stack: "demand" },
-  { key: "wh_grid_export", label: "Grid export", color: "var(--chart-grid)", opacity: 0.68, stack: "demand" },
+  { key: "wh_produced", label: "Solar", color: "var(--signal-production)", opacity: 1, stack: "supply" },
+  { key: "wh_grid_import", label: "From grid", color: "var(--chart-grid)", opacity: 0.75, stack: "supply" },
+  { key: "wh_consumed", label: "Home use", color: "var(--signal-consumption)", opacity: 1, stack: "demand" },
+  { key: "wh_grid_export", label: "Sent to grid", color: "var(--chart-grid)", opacity: 0.68, stack: "demand" },
+] as const;
+
+const LEGEND_SIDES = [
+  { stack: "supply", heading: "Above the line" },
+  { stack: "demand", heading: "Below the line" },
 ] as const;
 
 // Recharts' default bar cursor fills the whole category band, which reads as
@@ -38,9 +44,9 @@ const SERIES = [
 const HOVER_CURSOR_WIDTH = 2;
 
 const TOU_BANDS = {
-  peak: { color: 'var(--orange)', opacity: 0.22 },
-  off_peak: { color: 'var(--fg-muted)', opacity: 0.16 },
-  super_off_peak: { color: 'var(--cyan)', opacity: 0.12 },
+  peak: { color: 'var(--orange)', opacity: 0.08 },
+  off_peak: { color: 'var(--fg-muted)', opacity: 0.05 },
+  super_off_peak: { color: 'var(--cyan)', opacity: 0.04 },
 } as const;
 
 interface HoverCursorProps {
@@ -114,12 +120,6 @@ export function EnergyChart({ range, start, end, displayEnd = end, limit, onWind
       stroke="var(--fg-muted)"
       strokeOpacity={0.65}
       strokeDasharray="3 5"
-      label={({ viewBox }) => {
-        const box = viewBox as { x: number; y: number };
-        const x = box.x + 8;
-        const y = box.y + 12;
-        return <text x={x} y={y} transform={`rotate(-90 ${x} ${y})`} textAnchor="end" fill="var(--fg-muted)" fontSize={10} fontFamily={CHART_FONT}>{TOU_LABELS[interval.bracket]}</text>;
-      }}
       shape={({ x1, y1, x2, y2 }) => (
         <g data-tou-transition={interval.start}>
           <title>{formatTouTransition(interval.start, tou!.timezone, interval.bracket)}</title>
@@ -321,6 +321,22 @@ export function EnergyChart({ range, start, end, displayEnd = end, limit, onWind
           </ResponsiveContainer>
         )}
 
+      {!isEmpty && (
+        <div className={styles.seriesLegendGroup}>
+          {LEGEND_SIDES.map(({ stack, heading }) => (
+            // Grid import and export share one grey, so the side of the line names them.
+            <ul key={stack} className={styles.seriesLegend} aria-label={heading}>
+              <li className={styles.legendSide}>{heading}</li>
+              {SERIES.filter((s) => s.stack === stack).map((s) => (
+                <li key={s.key}>
+                  <i aria-hidden="true" style={{ background: s.color, opacity: s.opacity }} />
+                  {s.label}
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      )}
       {intervals.length > 0 && (
         <div className={styles.touLegend} aria-label="TOU background bands">
           {Object.entries(TOU_BANDS).map(([bracket, band]) => (
@@ -331,10 +347,8 @@ export function EnergyChart({ range, start, end, displayEnd = end, limit, onWind
           ))}
         </div>
       )}
-      {showTou && (
-        <p className={styles.hint}>
-          {tou && !touError && touMatchesRange ? `Dashed lines: TOU changes · ${tou.timezone}` : 'TOU unavailable'}
-        </p>
+      {showTou && !(tou && !touError && touMatchesRange) && (
+        <p className={styles.hint}>TOU unavailable</p>
       )}
       {isInspectable && (
         <p className={styles.hint}>Click a point to inspect inverters at that moment</p>

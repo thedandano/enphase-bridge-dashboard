@@ -144,6 +144,8 @@ Both modes keep the same visual treatment and include a centered Low-to-Peak leg
 
 `wh_consumed` and `wh_grid_export` are **negated** by `toDisplayData()` before being passed to Recharts, so they render below the zero axis in the mirrored stacked chart. The tooltip formatter un-negates these for display. The Y-axis domain is `[-maxWh, maxWh]` with symmetric nice-step ticks; `tickFormatter` calls `Math.abs` so no negative labels appear.
 
+The series legend groups series by side of the zero axis ("Above the line": Solar, From grid; "Below the line": Home use, Sent to grid), because grid import and export share the `--chart-grid` grey. TOU background bands are faint and unlabeled in the plot; the small TOU legend below names them.
+
 The Area/Bar chart style toggle is local to Energy Flow and persists to `localStorage` under `energyChart.style`.
 
 Energy Flow uses theme signal colors for production and consumption. Production uses `var(--signal-production)` and consumption uses `var(--signal-consumption)`.

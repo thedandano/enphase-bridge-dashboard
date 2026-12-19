@@ -69,6 +69,11 @@ export function ArrayHealthPanel({ start = localMidnightUnix(), end, live = end 
   const incomplete = period?.key === requestKey && period.incomplete;
   const { data, error: arraysError } = useAutoRefresh<ArraysResponse>(fetchArrays);
   const { data: current, error: readingsError } = useAutoRefresh<CurrentReadings>(fetchCurrentReadings);
+  useEffect(() => {
+    if (readingsError) console.warn('Array health: current readings fetch failed', readingsError);
+    if (energyError) console.warn('Array health: energy totals fetch failed', energyError);
+    if (arraysError) console.warn('Array health: array summaries fetch failed', arraysError);
+  }, [readingsError, energyError, arraysError]);
   const layout = usePanelLayout();
   const editing = layout.draft !== null;
   const [history, setHistory] = useState<History | null>(null);
@@ -90,7 +95,7 @@ export function ArrayHealthPanel({ start = localMidnightUnix(), end, live = end 
     }).catch((error: unknown) => {
       if (cancelled) return;
       console.warn('Panel layout history fetch failed; editing known panels remains available without peak ordering', error);
-      setHistory({ serials: [], rows: [], note: `Peak ordering unavailable: ${String(error)}` });
+      setHistory({ serials: [], rows: [], note: "Couldn't suggest a panel order from recent readings. You can still arrange panels by hand." });
     });
     return () => { cancelled = true; };
   }, [editing]);
@@ -105,10 +110,10 @@ export function ArrayHealthPanel({ start = localMidnightUnix(), end, live = end 
   }
   return <section className={styles.panel} aria-label="Array layout">
     <div className={styles.layoutHeader}><div><h2>ARRAY LAYOUT</h2><p>Arrange panels to match your roof.</p><p>{periodLabel} · Estimated energy from 15-minute readings.</p></div>{!editing && <button type="button" ref={entry} onClick={() => { setHistory(null); setNotice(''); layout.beginEdit(); }}>{layout.hasSaved ? 'Edit layout' : 'Create layout'}</button>}</div>
-    {readingsError && <p role="status" className={styles.warning}>Current readings unavailable: {readingsError.message}{current ? '. Showing the last successful readings.' : ''}</p>}
-    {energyError && <p role="status" className={styles.warning}>Energy totals unavailable: {energyError.message}{period?.key === requestKey ? ". Showing the last successful totals for this range." : ". No totals available for this range."}</p>}
+    {readingsError && <p role="status" className={styles.warning}>Couldn't load current readings.{current ? ' Showing the last successful readings.' : ''}</p>}
+    {energyError && <p role="status" className={styles.warning}>Couldn't load energy totals.{period?.key === requestKey ? ' Showing the last successful totals for this range.' : ' No totals available for this range.'}</p>}
     {incomplete && <p role="status" className={styles.warning}>Energy history is incomplete. Panel and array totals are partial.</p>}
-    {arraysError && <p role="status" className={styles.warning}>Server array summaries unavailable: {arraysError.message}</p>}
+    {arraysError && <p role="status" className={styles.warning}>Couldn't load the array summaries.</p>}
     {layout.blocked && <div className={styles.warning}><p role="alert">{layout.error}</p>{confirmReset ? <><p>Reset the saved browser layout? The saved arrangement will be removed.</p><button type="button" onClick={() => { if (layout.resetSaved()) setConfirmReset(false); }}>Confirm reset</button><button type="button" onClick={() => setConfirmReset(false)}>Keep saved layout</button></> : <button type="button" onClick={() => setConfirmReset(true)}>Reset saved layout</button>}</div>}
     {notice && <p role="status">{notice}</p>}
     {editing ? history ? <><p className={styles.historyNote}>{history.note}</p><PanelLayoutEditor draft={layout.draft!} serials={serials} suggestedOrder={orderedUnassignedSerials(activeLayout, serials, history.rows)} readings={readings} energyTotals={energyTotals} error={layout.error} onChange={layout.updateDraft} onSave={() => close(true)} onCancel={() => close(false)} /></> : <div className={styles.placeholder}><span>Loading panel history…</span><button type="button" onClick={() => close(false)}>Cancel</button></div>

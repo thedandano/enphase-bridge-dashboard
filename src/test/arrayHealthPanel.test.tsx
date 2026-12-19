@@ -32,7 +32,7 @@ it('keeps missing panels and announces incomplete/failed history', async () => {
   render(<ArrayHealthPanel />);
   expect(screen.getByLabelText('Panel OLD, energy unavailable, status unavailable')).toHaveTextContent('Unavailable');
   fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
-  expect(await screen.findByText(/Peak ordering unavailable/)).toBeInTheDocument();
+  expect(await screen.findByText(/Couldn't suggest a panel order/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Select panel OLD' })).toBeInTheDocument();
 });
 it('preserves storage and the editor after failed saving', async () => {
@@ -52,7 +52,7 @@ it('retains legacy arrays and shows failed current readings', async () => {
   api.health.mockRejectedValue(new Error('Bridge down'));
   render(<ArrayHealthPanel />);
   expect(await screen.findByText('Legacy')).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByText(/Current readings unavailable/)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/Couldn't load current readings/)).toBeInTheDocument());
   expect(screen.getByRole('button', { name: 'Create layout' })).toBeInTheDocument();
 });
 it('shows stale readings after a failed refresh without changing the layout', async () => {

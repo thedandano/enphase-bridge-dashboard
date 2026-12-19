@@ -103,3 +103,17 @@ export function toDisplayData(windows: readonly WindowItem[]): WindowItem[] {
     };
   });
 }
+
+// Round to whole cents so float residue (e.g. 1e-15) reads as zero, not "$0.00 owed".
+export function roundCents(usd: number): number {
+  return Math.round(usd * 100) / 100;
+}
+
+// Net cost in words so the meaning never rests on colour alone. Positive net
+// means money owed; negative means credit. The amount is always unsigned.
+export function formatNetCost(usd: number): string {
+  const net = roundCents(usd);
+  if (net === 0) return 'Even';
+  const amount = `$${Math.abs(net).toFixed(2)}`;
+  return net > 0 ? `Owed ${amount}` : `Credit ${amount}`;
+}

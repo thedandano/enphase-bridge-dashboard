@@ -25,3 +25,10 @@ export function toEnergy(wh: number): string {
     ? `${(wh / 1000).toFixed(2)} kWh`
     : `${Math.round(wh)} Wh`;
 }
+
+// Net grid energy for the day in words, same units as the other flow nodes.
+// Positive net = exported more than imported.
+export function formatGridToday(netExportWh: number): string {
+  if (Math.abs(netExportWh) < 1) return '0 Wh';
+  return `${toEnergy(Math.abs(netExportWh))} ${netExportWh > 0 ? 'to grid' : 'from grid'}`;
+}

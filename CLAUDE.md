@@ -42,7 +42,7 @@ Each component fetches its own data via `useAutoRefresh<T>(fetchFn)` from `src/h
 
 - Base interval: 30 s; backs off exponentially up to 120 s on consecutive errors.
 - Pauses while the browser tab is hidden; re-fetches and restarts the clock on tab visibility restore.
-- Returns `{ data, error, secondsUntilRefresh }`.
+- Returns `{ data, error, secondsUntilRefresh, refetch }`; `refetch` backs the "Try again" buttons.
 
 `useTimeRange` (`src/hooks/useTimeRange.ts`) manages the `today / 24h / 7d / 30d` window selector and computes `{ start, end, limit }` as Unix epoch bounds. The `'today'` range (midnight→now, limit 96) recomputes `start/end` on every render; the other ranges snapshot bounds at selection time.
 
@@ -59,11 +59,11 @@ Each component fetches its own data via `useAutoRefresh<T>(fetchFn)` from `src/h
 - Inverter Performance
 - Array Health
 - Cost Over Time
-- True-up
+- Billing year estimate (the True-up panel)
 - Inverter Heatmap
 
 `ChartPanel` pairs Energy Flow beside Inverter Heatmap when both are visible. Below that,
-Inverter Performance, Cost Over Time, and True-up each get their own full-width row, in that order.
+Inverter Performance, Cost Over Time, and the Billing year estimate each get their own full-width row, in that order.
 
 ### Cost Over Time panel
 
@@ -79,6 +79,11 @@ match what the estimate prices. It refreshes every 15 minutes, since every estim
 row on the bridge. Its refetch deps use `displayEnd`, never the live `end`.
 
 ### True-up panel
+
+The panel is titled "Billing year estimate" (Settings uses the same name) and has a
+"What is this?" disclosure explaining true-up and peak/off-peak in plain words. The rate plan
+shows as "Rate plan: <code>". Net cost on each period card is written "Owed $x" / "Credit $x" /
+"Even" (`formatNetCost`), never parentheses or colour alone.
 
 `TrueupPanel` keeps its own date pickers, independent of `ChartPanel`'s range selector.
 The **End date is inclusive** — picking today counts today's data so far. Internally the
@@ -108,6 +113,16 @@ rejects the whole series — the chart never renders with silent gaps. This runs
 explicit Fetch, date change, and the panel's own 15-minute timer described above — it is
 separate from the dashboard's 30 s auto-refresh loop (`useAutoRefresh`).
 
+### Flow strip and error text
+
+Flow pipe labels say where the power goes ("0.84 kW to home", "1.42 kW to grid" / "from grid") and
+carry the same text as an accessible name. The grid's daily line is unsigned with a direction
+word, in the same units as the other nodes.
+
+User-facing errors are plain sentences with the next step; the raw error goes to `console.warn`.
+Panels that can re-run their fetch cheaply (Billing year estimate, Cost Over Time, Inverter
+Performance, Inverter Heatmap) show a "Try again" button.
+
 ### Inverter diagnostics
 
 Heatmap rows are sorted by **time of peak production** (earliest peak first), tie-broken by
@@ -132,13 +147,13 @@ Energy Flow uses theme signal colors for production and consumption. Production 
 
 ### Utilities (`src/utils/`)
 
-- `formatters.ts` — `toKw`, `toWh`, `formatUptime`, `tokenStatus`, `badgeColor`, `formatDateLabel`, `toDisplayData`
-- `dailySummary.ts` — `computeDailySummary(windows)` (sums energy fields across windows), `toEnergy(wh)` (formats as kWh when ≥ 1000, else whole Wh)
+- `formatters.ts` — `toKw`, `toWh`, `formatUptime`, `tokenStatus`, `badgeColor`, `formatDateLabel`, `toDisplayData`, `formatNetCost`
+- `dailySummary.ts` — `computeDailySummary(windows)` (sums energy fields across windows), `toEnergy(wh)` (formats as kWh when ≥ 1000, else whole Wh), `formatGridToday(netExportWh)` ("1.20 kWh to grid" / "524 Wh from grid")
 - `heatmapTransform.ts` — `buildHeatmapRows` for day-shape aggregation and `buildSeasonalHeatmapRows` for day-level aggregation
 - `inverterDailyTotals.ts` — per-inverter Wh totals, median helpers, and display formatting
 - `trueupBuckets.ts` — `chooseBucketSize` / `buildBuckets` / `toBucketPoints` for the true-up time series
 - `costTimeline.ts` — `clockBuckets` / `estimateSlices` / `buildCostTimeline` / `sumEstimates` for the Cost Over Time panel
-- `trueupEstimate.ts` — `getErrorMessage` and `TRUEUP_REFRESH_MS`, shared by both cost panels
+- `trueupEstimate.ts` — `getErrorMessage` (plain-language text only; callers `console.warn` the raw error) and `TRUEUP_REFRESH_MS`, shared by both cost panels
 - `energyFlow.ts` — `solarToHomeWh` (solar serving the house directly) and `mirroredMaxWh` (Y-axis sizing for the mirrored chart)
 - `inverterColors.ts` / `spectrumColor.ts` — shared color helpers for inverter visuals
 

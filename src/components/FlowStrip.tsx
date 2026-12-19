@@ -3,7 +3,7 @@ import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { fetchLatestWindow, fetchTodayWindows } from '@/api/energy';
 import { ApiError } from '@/api/client';
 import type { WindowItem, WindowsResponse } from '@/api/types';
-import { computeDailySummary, toEnergy } from '@/utils/dailySummary';
+import { computeDailySummary, formatGridToday, toEnergy } from '@/utils/dailySummary';
 import { toKw, toWh } from '@/utils/formatters';
 import { solarToHomeWh } from '@/utils/energyFlow';
 import styles from './FlowStrip.module.css';
@@ -22,13 +22,6 @@ function formatTime(epochSeconds: number): string {
 function formatNow(wh: number | undefined, isComplete: boolean | undefined): string {
   if (wh === undefined || isComplete === undefined) return DASH;
   return isComplete ? toKw(wh) : toWh(wh);
-}
-
-function formatTodaySigned(wh: number | null): string {
-  if (wh === null) return DASH;
-  if (Math.abs(wh) < 1) return '0 Wh';
-  const sign = wh > 0 ? '+' : '−';
-  return `${sign}${toEnergy(Math.abs(wh))}`;
 }
 
 interface GridState {
@@ -50,14 +43,18 @@ interface FlowPipeProps {
   isComplete: boolean | undefined;
   color: string;
   direction: 'forward' | 'reverse';
+  /** Where the power goes, e.g. "to home". */
+  destination: string;
 }
 
-function FlowPipe({ magnitudeWh, isComplete, color, direction }: FlowPipeProps) {
+function FlowPipe({ magnitudeWh, isComplete, color, direction, destination }: FlowPipeProps) {
   const isIdle =
     magnitudeWh === null ||
     isComplete === undefined ||
     Math.abs(magnitudeWh) < FLOW_EPSILON_WH;
-  const labelText = isIdle ? DASH : formatNow(Math.abs(magnitudeWh!), isComplete);
+  const labelText = isIdle
+    ? DASH
+    : `${formatNow(Math.abs(magnitudeWh!), isComplete)} ${destination}`;
   const dotClass =
     direction === 'reverse'
       ? `${styles.dot} ${styles.dotReverse}`
@@ -77,7 +74,12 @@ function FlowPipe({ magnitudeWh, isComplete, color, direction }: FlowPipeProps) 
           </>
         )}
       </span>
-      <span className={styles.pipeLabel} style={{ color: isIdle ? undefined : color }}>
+      <span
+        className={styles.pipeLabel}
+        style={{ color: isIdle ? undefined : color }}
+        role="img"
+        aria-label={isIdle ? `No power flowing ${destination}` : labelText}
+      >
         {labelText}
       </span>
       <span className={styles.pipeSegment} aria-hidden="true">
@@ -180,6 +182,7 @@ export function FlowStrip() {
         isComplete={isComplete}
         color="var(--signal-production)"
         direction="forward"
+        destination="to home"
       />
 
       {/* HOME */}
@@ -208,6 +211,9 @@ export function FlowStrip() {
         direction={
           hgSegmentSigned !== null && hgSegmentSigned < 0 ? 'reverse' : 'forward'
         }
+        destination={
+          hgSegmentSigned !== null && hgSegmentSigned < 0 ? 'from grid' : 'to grid'
+        }
       />
 
       {/* GRID */}
@@ -233,7 +239,7 @@ export function FlowStrip() {
         </div>
         <div className={styles.tickRow} aria-hidden="true" />
         <div className={styles.today}>
-          today {formatTodaySigned(gridTodaySigned)}
+          today {gridTodaySigned === null ? DASH : formatGridToday(gridTodaySigned)}
         </div>
       </div>
     </section>

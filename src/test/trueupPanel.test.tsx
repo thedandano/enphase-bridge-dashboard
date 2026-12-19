@@ -89,9 +89,9 @@ describe('TrueupPanel', () => {
     await waitFor(() => {
       expect(screen.getByText('Super Off-Peak')).toBeInTheDocument();
     });
-    // Parentheses distinguish owed amounts without extra verdict labels.
-    expect(screen.getByText('($10.00)')).toBeInTheDocument();
-    expect(screen.getByText('$5.00')).toBeInTheDocument();
+    // Words, not colour or parentheses, say which way the money goes.
+    expect(screen.getByText('Owed $10.00')).toBeInTheDocument();
+    expect(screen.getByText('Credit $5.00')).toBeInTheDocument();
     for (const label of ['Peak', 'Off-Peak', 'Super Off-Peak']) {
       const card = within(screen.getByText(label).parentElement!);
       expect(card.queryByText(/^(OWED|CREDIT|EVEN)$/)).not.toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('TrueupPanel', () => {
     vi.spyOn(clientModule, 'apiFetch').mockResolvedValue(makeEstimate());
     render(<TrueupPanel />);
     await waitFor(() =>
-      expect(screen.getByText('TOU-DR-2 Inland Baseline Region')).toBeInTheDocument(),
+      expect(screen.getByText('Rate plan: TOU-DR-2 Inland Baseline Region')).toBeInTheDocument(),
     );
   });
 
@@ -268,7 +268,7 @@ describe('TrueupPanel', () => {
     );
     render(<TrueupPanel />);
     await waitFor(() =>
-      expect(screen.getByText(/TOU not configured/)).toBeInTheDocument(),
+      expect(screen.getByText(/rate plan isn't set up yet/)).toBeInTheDocument(),
     );
   });
 
@@ -282,19 +282,24 @@ describe('TrueupPanel', () => {
     );
   });
 
-  it('renders a generic error message', async () => {
+  it('renders a plain message with Try again, and logs the raw error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(clientModule, 'apiFetch').mockRejectedValue(new Error('network failure'));
     render(<TrueupPanel />);
     await waitFor(() =>
-      expect(screen.getByText(/network failure/)).toBeInTheDocument(),
+      expect(screen.getByText(/Couldn't load the estimate/)).toBeInTheDocument(),
     );
+    expect(screen.queryByText(/network failure/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Billing year estimate'), expect.any(Error));
   });
 
-  it('renders "Unknown error" for non-Error throws', async () => {
+  it('renders the same plain message for non-Error throws', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(clientModule, 'apiFetch').mockRejectedValue('raw string error');
     render(<TrueupPanel />);
     await waitFor(() =>
-      expect(screen.getByText(/Unknown error/)).toBeInTheDocument(),
+      expect(screen.getByText(/Couldn't load the estimate/)).toBeInTheDocument(),
     );
   });
 

@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useInverterHistory } from '@/hooks/useInverterHistory';
 import { localMidnightUnix } from '@/hooks/useTimeRange';
 import type { TimeRange } from '@/api/types';
@@ -56,11 +56,15 @@ interface HeatmapContentProps extends Props {
 function HeatmapContent({ start, end, mode, live = false }: HeatmapContentProps) {
   const rangeStart = live ? localMidnightUnix() : start;
   const key = `${rangeStart}:${live ? 'live' : end}`;
-  const { data: history, error } = useInverterHistory(start, end, live);
+  const { data: history, error, refetch } = useInverterHistory(start, end, live);
   const data = history?.key === key ? history.data : null;
   const historyStart = history?.start ?? start;
   const historyEnd = history?.end ?? end;
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+
+  useEffect(() => {
+    if (error) console.warn('Inverter heatmap history fetch failed', error);
+  }, [error]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (tooltip) setTooltip((t) => t ? { ...t, x: e.clientX, y: e.clientY } : null);
@@ -98,7 +102,12 @@ function HeatmapContent({ start, end, mode, live = false }: HeatmapContentProps)
   }, [heatmap]);
 
   const historyMessages = <>
-    {error && <p role="alert">Heatmap refresh failed: {error.message}</p>}
+    {error && (
+      <p role="alert">
+        Couldn't load inverter readings. Check the bridge is running, then try again.{' '}
+        <button type="button" onClick={refetch}>Try again</button>
+      </p>
+    )}
     {history?.incomplete && <p role="status">Heatmap history is incomplete.</p>}
   </>;
 

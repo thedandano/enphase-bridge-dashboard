@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toKw, toWh } from '@/utils/formatters';
+import { formatNetCost, toKw, toWh } from '@/utils/formatters';
 
 describe('toKw', () => {
   it('converts Wh to kW using a 15-min window factor (×4)', () => {
@@ -30,5 +30,15 @@ describe('toWh', () => {
 
   it('produces ~NaN Wh for NaN input', () => {
     expect(toWh(NaN)).toBe('~NaN Wh');
+  });
+});
+
+describe('formatNetCost', () => {
+  it('spells out owed, credit and even', () => {
+    expect(formatNetCost(65.9)).toBe('Owed $65.90');
+    expect(formatNetCost(-0.82)).toBe('Credit $0.82');
+    expect(formatNetCost(0)).toBe('Even');
+    expect(formatNetCost(0.1 + 0.2 - 0.3)).toBe('Even');
+    expect(formatNetCost(-0.004)).toBe('Even');
   });
 });

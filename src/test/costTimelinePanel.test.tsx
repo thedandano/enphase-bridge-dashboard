@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as touModule from '@/api/tou';
 import { ApiError } from '@/api/client';
 import { CostTimelinePanel } from '@/components/CostTimelinePanel';
@@ -69,9 +69,15 @@ describe('CostTimelinePanel', () => {
     expect(await screen.findByText('No energy data for the selected period')).toBeInTheDocument();
   });
 
-  it('shows other errors as they are', async () => {
-    vi.spyOn(touModule, 'fetchCostTimeline').mockRejectedValue(new Error('pick a shorter range'));
+  it('shows a plain message and a retry for other errors, and logs the raw one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const spy = vi.spyOn(touModule, 'fetchCostTimeline').mockRejectedValue(new Error('pick a shorter range'));
     renderPanel();
-    expect(await screen.findByText('pick a shorter range')).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load the estimate/)).toBeInTheDocument();
+    expect(screen.queryByText(/pick a shorter range/)).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Cost over time'), expect.any(Error));
+    const calls = spy.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThan(calls));
   });
 });

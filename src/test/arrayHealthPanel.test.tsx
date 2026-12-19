@@ -126,3 +126,38 @@ it('rolls live panel and performance totals to a new local day even when parent 
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect(api.history.mock.calls.filter(([from]) => from === start + 86400)).toHaveLength(2);
 });
+
+function mockFiveInverters(serialToWatts: Record<string, number>) {
+  api.history.mockResolvedValue({
+    data: { snapshots: Object.entries(serialToWatts).map(([serial_number, watts_output]) => ({ serial_number, window_start: 1, watts_output, is_online: true })) },
+    incomplete: false,
+  });
+}
+
+it('flags against the median on a finished range and shows detail on focus', async () => {
+  mockFiveInverters({ A: 400, B: 400, C: 400, D: 400, E: 100 });
+  render(<InverterDailyTotals start={0} end={900} periodLabel="YESTERDAY" />);
+  expect(await screen.findByRole('img', { name: 'Made 75% less than most inverters this period' })).toBeInTheDocument();
+  expect(screen.getAllByRole('img')).toHaveLength(1);
+  const row = screen.getByText('E').closest('li')!;
+  expect(row).toHaveAttribute('tabindex', '0');
+  fireEvent.focus(row);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Online');
+  expect(row).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+  fireEvent.blur(row);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  // A real tap focuses the row, then clicks it: the detail must stay open.
+  fireEvent.focus(row);
+  fireEvent.click(row);
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+});
+
+it('does not flag any inverter while the live range is in progress', async () => {
+  mockFiveInverters({ A: 400, B: 400, C: 400, D: 400, E: 100 });
+  render(<InverterDailyTotals start={0} end={900} live periodLabel="TODAY" />);
+  await screen.findByText('E');
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.queryByText(/of median/)).toBeNull();
+  // A big shortfall on a live day stays neutral: no orange percent.
+  expect(screen.getByText('−75.0%').className).not.toMatch(/deviationAlert/);
+});

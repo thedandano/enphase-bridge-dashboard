@@ -189,13 +189,18 @@
 .offscaleLeft {
   left: 1px;
   border-width: 6px 9px 6px 0;
-  border-color: transparent var(--orange) transparent transparent;
+  border-color: transparent var(--offscale-color, var(--fg-muted)) transparent transparent;
 }
 
 .offscaleRight {
   right: 1px;
   border-width: 6px 0 6px 9px;
-  border-color: transparent transparent transparent var(--orange);
+  border-color: transparent transparent transparent var(--offscale-color, var(--fg-muted));
+}
+
+/* Orange only when the row is flagged, so normal shade swings stay calm. */
+.offscaleAlert {
+  --offscale-color: var(--orange);
 }
 
 .deviation {
@@ -291,14 +296,6 @@
   color: var(--text-secondary);
   font-size: 0.78rem;
   margin-top: 0.15rem;
-}
-
-/* On touch devices the row tooltip would never naturally trigger;
-   suppress to avoid stale state and any chance of off-viewport overflow. */
-@media (hover: none) {
-  .tooltip {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {

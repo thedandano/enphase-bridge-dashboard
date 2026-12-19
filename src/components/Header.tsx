@@ -16,7 +16,12 @@ function tokenLabel(expiresAt: number, status: TokenStatus): string {
 
 function formatLastWindow(epoch: number | null): string {
   if (epoch === null) return 'No data yet';
-  return new Date(epoch * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const date = new Date(epoch * 1000);
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // Stale data from an earlier day must not read as today's.
+  if (date.toDateString() === new Date(Date.now()).toDateString()) return `Updated ${time}`;
+  const day = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return `Updated ${day}, ${time}`;
 }
 
 interface Props {
@@ -41,7 +46,7 @@ export function Header({ onFirstRun }: Props) {
 
   return (
     <div className={styles.bar}>
-      <span className={styles.dotWrap}>
+      <span className={styles.dotWrap} tabIndex={0} role="group" aria-label="Connection details">
         <span
           className={`${styles.statusDot}${!isOffline && !isStale ? ` ${styles.pulse}` : ''}`}
           style={{
@@ -71,9 +76,6 @@ export function Header({ onFirstRun }: Props) {
               >
                 {tokenLabel(data.token_expires_at, tokStatus)}
               </span>
-              <span className={styles.tooltipRow}>
-                Data at: {formatLastWindow(data.last_window_start)}
-              </span>
             </>
           )}
           <span className={styles.tooltipRow} style={{ color: 'var(--fg-muted)' }}>
@@ -93,6 +95,9 @@ export function Header({ onFirstRun }: Props) {
       >
         {isOffline ? 'OFFLINE' : isStale ? 'STALE' : 'ONLINE'}
       </span>
+      {data && (
+        <span className={styles.updated}>{formatLastWindow(data.last_window_start)}</span>
+      )}
       <div className={styles.actions}>
         <div className={styles.settingsWrap}>
           <button

@@ -16,8 +16,12 @@ function tokenLabel(expiresAt: number, status: TokenStatus): string {
 
 function formatLastWindow(epoch: number | null): string {
   if (epoch === null) return 'No data yet';
-  const time = new Date(epoch * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `Updated ${time}`;
+  const date = new Date(epoch * 1000);
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // Stale data from an earlier day must not read as today's.
+  if (date.toDateString() === new Date(Date.now()).toDateString()) return `Updated ${time}`;
+  const day = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return `Updated ${day}, ${time}`;
 }
 
 interface Props {

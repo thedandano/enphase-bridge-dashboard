@@ -89,6 +89,14 @@ describe('Header', () => {
     await waitFor(() => expect(screen.getByText(/^Updated \d{1,2}:\d{2}/)).toBeInTheDocument());
   });
 
+  it('adds the date when the last update was on an earlier day', async () => {
+    vi.spyOn(clientModule, 'apiFetch').mockResolvedValue(
+      makeHealth({ last_window_start: NOW_S - 2 * 86400 }),
+    );
+    render(<Header />);
+    await waitFor(() => expect(screen.getByText(/^Updated [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}/)).toBeInTheDocument());
+  });
+
   it('shows "No data yet" when last_window_start is null', async () => {
     vi.spyOn(clientModule, 'apiFetch').mockResolvedValue(
       makeHealth({ last_window_start: null }),

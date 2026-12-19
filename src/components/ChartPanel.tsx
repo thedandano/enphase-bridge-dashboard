@@ -7,8 +7,7 @@ import { EnergyChart } from './EnergyChart';
 import { InverterDailyTotals } from './InverterDailyTotals';
 import { InverterHeatmap } from './InverterHeatmap';
 import { ArrayHealthPanel } from './ArrayHealthPanel';
-import { TrueupPanel } from './TrueupPanel';
-import { CostTimelinePanel } from './CostTimelinePanel';
+import { BillSection } from './BillSection';
 import styles from './ChartPanel.module.css';
 
 const OTHER_RANGES: TimeRange[] = ['24h', '7d', '30d'];
@@ -94,6 +93,15 @@ export function ChartPanel() {
           ))}
         </div>
       </div>
+      <BillSection
+        showTrueup={showTrueup}
+        showCost={visibleComponents.costTimeline}
+        cost={{
+          range, start, end, displayEnd,
+          live: range === 'today' && daysBack === 0,
+          periodLabel: periodLabel(range, daysBack),
+        }}
+      />
       {(showEnergyChart || showInverterHeatmap) && (
         <div
           className={
@@ -124,17 +132,6 @@ export function ChartPanel() {
           live={range === 'today' && daysBack === 0}
         />
       )}
-      {visibleComponents.costTimeline && (
-        <CostTimelinePanel
-          range={range}
-          start={start}
-          end={end}
-          displayEnd={displayEnd}
-          live={range === 'today' && daysBack === 0}
-          periodLabel={periodLabel(range, daysBack)}
-        />
-      )}
-      {showTrueup && <TrueupPanel />}
       {visibleComponents.arrayHealth && <ArrayHealthPanel start={start} end={end} live={range === 'today' && daysBack === 0} periodLabel={periodLabel(range, daysBack)} />}
     </div></InverterHistoryProvider>
   );

@@ -39,7 +39,7 @@ describe('SettingsPanel', () => {
     ['Energy Chart', 'energyChart'],
     ['Inverter Performance', 'inverterTotals'],
     ['Array Health', 'arrayHealth'],
-    ['Cost Over Time', 'costTimeline'],
+    ['Cost for selected range', 'costTimeline'],
     ['Billing year estimate', 'trueup'],
     ['Inverter Heatmap', 'inverterHeatmap'],
   ] as const)('clicking "%s" calls toggleComponent with "%s"', (label, key) => {

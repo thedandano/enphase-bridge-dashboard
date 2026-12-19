@@ -11,7 +11,7 @@ const TOGGLES: { key: VisibleKey; label: string }[] = [
   { key: 'energyChart', label: 'Energy Chart' },
   { key: 'inverterTotals', label: 'Inverter Performance' },
   { key: 'arrayHealth', label: 'Array Health' },
-  { key: 'costTimeline', label: 'Cost Over Time' },
+  { key: 'costTimeline', label: 'Cost for selected range' },
   { key: 'trueup', label: 'Billing year estimate' },
   { key: 'inverterHeatmap', label: 'Inverter Heatmap' },
 ];

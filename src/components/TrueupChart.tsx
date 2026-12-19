@@ -3,7 +3,7 @@ import {
   XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import type { TrueupBucketPoint } from '@/utils/trueupBuckets';
-import { CHART_FONT, CHART_FONT_UI } from '@/utils/formatters';
+import { CHART_FONT, CHART_FONT_UI, roundCents } from '@/utils/formatters';
 import styles from './TrueupChart.module.css';
 
 // Hue encodes direction (import vs export), opacity encodes TOU period. Keeps
@@ -13,12 +13,12 @@ const IMPORT_COLOR = 'var(--signal-grid-import)';
 const EXPORT_COLOR = 'var(--signal-grid-export)';
 
 const SERIES = [
-  { key: 'peak_cost', label: 'Peak cost', color: IMPORT_COLOR, opacity: 1 },
-  { key: 'off_peak_cost', label: 'Off-peak cost', color: IMPORT_COLOR, opacity: 0.65 },
-  { key: 'super_off_peak_cost', label: 'Super off-peak cost', color: IMPORT_COLOR, opacity: 0.4 },
-  { key: 'peak_credit', label: 'Peak credit', color: EXPORT_COLOR, opacity: 1 },
-  { key: 'off_peak_credit', label: 'Off-peak credit', color: EXPORT_COLOR, opacity: 0.65 },
-  { key: 'super_off_peak_credit', label: 'Super off-peak credit', color: EXPORT_COLOR, opacity: 0.4 },
+  { key: 'peak_cost', period: 'Peak', color: IMPORT_COLOR, opacity: 1 },
+  { key: 'off_peak_cost', period: 'Off-peak', color: IMPORT_COLOR, opacity: 0.65 },
+  { key: 'super_off_peak_cost', period: 'Super off-peak', color: IMPORT_COLOR, opacity: 0.4 },
+  { key: 'peak_credit', period: 'Peak', color: EXPORT_COLOR, opacity: 1 },
+  { key: 'off_peak_credit', period: 'Off-peak', color: EXPORT_COLOR, opacity: 0.65 },
+  { key: 'super_off_peak_credit', period: 'Super off-peak', color: EXPORT_COLOR, opacity: 0.4 },
 ] as const;
 
 function formatBucketLabel(epoch: number): string {
@@ -52,10 +52,59 @@ function niceSymmetricTicks(maxMagnitude: number): { domain: [number, number]; t
   return { domain: [-bound, bound], ticks: [-bound, -step, 0, step, bound] };
 }
 
-function tooltipFormatter(value: unknown, name: unknown) {
-  // Credits are stored negated so they stack below zero; show them positive.
-  const amount = typeof value === 'number' ? Math.abs(value) : 0;
-  return [`$${amount.toFixed(2)}`, String(name)] as [string, string];
+// Three legend entries; the period split lives in the tooltip, where opacity alone
+// would otherwise be the only clue.
+const LEGEND = [
+  { label: 'Cost', color: IMPORT_COLOR, line: false },
+  { label: 'Credit', color: EXPORT_COLOR, line: false },
+  { label: 'Running balance', color: 'var(--purple)', line: true },
+] as const;
+
+function ChartLegend() {
+  return (
+    <ul className={styles.legend}>
+      {LEGEND.map((l) => (
+        <li key={l.label} className={styles.legendItem}>
+          <span
+            className={l.line ? styles.legendLine : styles.legendSwatch}
+            style={{ background: l.color }}
+          />
+          {l.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const money = (n: number) => `$${Math.abs(n).toFixed(2)}`;
+
+interface BucketTooltipProps {
+  active?: boolean;
+  label?: unknown;
+  payload?: ReadonlyArray<{ payload?: TrueupBucketPoint }>;
+  formatLabel: (epoch: number) => string;
+}
+
+function BucketTooltip({ active, label, payload, formatLabel }: BucketTooltipProps) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  const balance = roundCents(point.cumulative_net);
+  return (
+    <div className={styles.tooltip}>
+      <div>{typeof label === 'number' ? formatLabel(label) : ''}</div>
+      {(['cost', 'credit'] as const).map((kind) => (
+        <div key={kind}>
+          <strong>{kind === 'cost' ? 'Cost' : 'Credit'}</strong>
+          {SERIES.filter((s) => s.key.endsWith(kind)).map((s) => (
+            <div key={s.key}>{s.period}: {money(point[s.key])}</div>
+          ))}
+        </div>
+      ))}
+      <div>
+        <strong>Running balance</strong>: {balance === 0 ? '$0.00' : `${money(balance)} ${balance < 0 ? 'credit' : 'owed'}`}
+      </div>
+    </div>
+  );
 }
 
 // Cents matter for hour-sized buckets; whole dollars are enough for days and months.
@@ -95,8 +144,6 @@ export function TrueupChart({
   const floor = centsScale ? CENT_FLOOR : DOLLAR_FLOOR;
   const magnitudeTick = centsScale ? formatCentsTick : formatMagnitudeTick;
   const signedTick = centsScale ? formatSignedCentsTick : formatSignedTick;
-  const tooltipLabelFormatter = (label: unknown) =>
-    typeof label === 'number' ? formatLabel(label) : '';
 
   const maxMagnitude = Math.max(
     ...points.flatMap((p) => [
@@ -150,27 +197,15 @@ export function TrueupChart({
             stroke="var(--border)"
           />
           <ReferenceLine yAxisId="dollars" y={0} stroke="var(--border)" />
-          <Tooltip
-            formatter={tooltipFormatter}
-            labelFormatter={tooltipLabelFormatter}
-            contentStyle={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: '4px',
-              fontFamily: CHART_FONT,
-              fontSize: '12px',
-            }}
-          />
-          <Legend
-            wrapperStyle={{ fontFamily: CHART_FONT_UI, fontSize: '11px' }}
-          />
+          <Tooltip content={<BucketTooltip formatLabel={formatLabel} />} />
+          <Legend content={<ChartLegend />} />
           {SERIES.map((s) => (
             <Bar
               key={s.key}
               yAxisId="dollars"
               dataKey={s.key}
               stackId="usd"
-              name={s.label}
+              name={`${s.period} ${s.key.endsWith('cost') ? 'cost' : 'credit'}`}
               fill={s.color}
               fillOpacity={s.opacity}
             />
@@ -179,7 +214,7 @@ export function TrueupChart({
             yAxisId="cumulative"
             type="monotone"
             dataKey="cumulative_net"
-            name="Cumulative net"
+            name="Running balance"
             stroke="var(--purple)"
             strokeWidth={2}
             dot={{ r: 2 }}
@@ -195,7 +230,7 @@ export function TrueupChart({
         </p>
       )}
       <p className={styles.chartHint}>
-        Bars: cost above the line, credit below. Line: running net — below zero means
+        Bars: cost above the line, credit below. Line: running balance — below zero means
         you're ahead.
       </p>
     </div>

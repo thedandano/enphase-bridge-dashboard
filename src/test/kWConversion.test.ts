@@ -38,5 +38,7 @@ describe('formatNetCost', () => {
     expect(formatNetCost(65.9)).toBe('Owed $65.90');
     expect(formatNetCost(-0.82)).toBe('Credit $0.82');
     expect(formatNetCost(0)).toBe('Even');
+    expect(formatNetCost(0.1 + 0.2 - 0.3)).toBe('Even');
+    expect(formatNetCost(-0.004)).toBe('Even');
   });
 });

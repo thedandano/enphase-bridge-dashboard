@@ -3,7 +3,7 @@ import { fetchTrueupEstimate, fetchTrueupSeries, type TrueupSeries } from '@/api
 import type { EstimateResponse, PeriodDetail } from '@/api/types';
 import { addDays } from '@/utils/trueupBuckets';
 import type { EstimateTotals } from '@/utils/costTimeline';
-import { formatNetCost } from '@/utils/formatters';
+import { formatNetCost, roundCents } from '@/utils/formatters';
 import { getErrorMessage, TRUEUP_REFRESH_MS, type ErrorInfo } from '@/utils/trueupEstimate';
 import { TrueupChart } from './TrueupChart';
 import styles from './TrueupPanel.module.css';
@@ -97,7 +97,7 @@ interface VerdictBlockProps {
 }
 
 export function VerdictBlock({ estimate, rateLabel }: VerdictBlockProps) {
-  const net = estimate.net_cost_usd;
+  const net = roundCents(estimate.net_cost_usd);
   const totalCost = sumBreakdown(estimate.breakdown, 'import_cost_usd');
   const totalCredit = sumBreakdown(estimate.breakdown, 'export_credit_usd');
 
@@ -168,7 +168,7 @@ export function PeriodGrid({ breakdown }: { breakdown: EstimateResponse['breakdo
 
 function PeriodCard({ label, detail }: PeriodCardProps) {
   // Positive backend net means money owed (see formatNetCost).
-  const net = detail.import_cost_usd - detail.export_credit_usd;
+  const net = roundCents(detail.import_cost_usd - detail.export_credit_usd);
   const netEnergy = detail.import_kwh - detail.export_kwh;
   const netColor = net === 0 ? 'var(--fg)' : net < 0 ? 'var(--green)' : 'var(--red)';
 

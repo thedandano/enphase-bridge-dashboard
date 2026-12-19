@@ -146,6 +146,8 @@ it('flags against the median on a finished range and shows detail on focus', asy
   expect(row).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
   fireEvent.blur(row);
   expect(screen.queryByRole('tooltip')).toBeNull();
+  // A real tap focuses the row, then clicks it: the detail must stay open.
+  fireEvent.focus(row);
   fireEvent.click(row);
   expect(screen.getByRole('tooltip')).toBeInTheDocument();
 });

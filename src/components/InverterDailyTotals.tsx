@@ -144,14 +144,10 @@ export function InverterDailyTotals({ start, end, periodLabel, live = false }: P
     });
   };
 
-  // Tap on touch: mouse move never fires, so a click opens (or closes) the detail.
+  // Tap on touch: mouse move never fires, so a click opens the detail. No toggle:
+  // a tap focuses the row first, so a toggle would close what focus just opened.
+  // Tapping elsewhere blurs the row and closes it; Escape closes it too.
   const handleClick = (e: MouseEvent<HTMLLIElement>) => {
-    const serial = e.currentTarget.dataset.serial;
-    if (!serial) return;
-    if (tooltip?.serial === serial) {
-      setTooltip(null);
-      return;
-    }
     handleFocus(e as unknown as FocusEvent<HTMLLIElement>);
   };
 

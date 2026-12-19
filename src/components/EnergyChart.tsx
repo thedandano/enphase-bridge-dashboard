@@ -26,12 +26,12 @@ interface Props {
 
 // Separate stacks keep zero grid flow on its own side of the axis. Recharts
 // signed stacking otherwise sends zero export points to the positive stack.
-// `legend` is the plain-words name shown in the series legend; `label` feeds the tooltip.
+// `label` names the series in both the legend and the hover tooltip.
 const SERIES = [
-  { key: "wh_produced", label: "Production", legend: "Solar", color: "var(--signal-production)", opacity: 1, stack: "supply" },
-  { key: "wh_grid_import", label: "Grid import", legend: "From grid", color: "var(--chart-grid)", opacity: 0.75, stack: "supply" },
-  { key: "wh_consumed", label: "Consumption", legend: "Home use", color: "var(--signal-consumption)", opacity: 1, stack: "demand" },
-  { key: "wh_grid_export", label: "Grid export", legend: "Sent to grid", color: "var(--chart-grid)", opacity: 0.68, stack: "demand" },
+  { key: "wh_produced", label: "Solar", color: "var(--signal-production)", opacity: 1, stack: "supply" },
+  { key: "wh_grid_import", label: "From grid", color: "var(--chart-grid)", opacity: 0.75, stack: "supply" },
+  { key: "wh_consumed", label: "Home use", color: "var(--signal-consumption)", opacity: 1, stack: "demand" },
+  { key: "wh_grid_export", label: "Sent to grid", color: "var(--chart-grid)", opacity: 0.68, stack: "demand" },
 ] as const;
 
 const LEGEND_SIDES = [
@@ -330,7 +330,7 @@ export function EnergyChart({ range, start, end, displayEnd = end, limit, onWind
               {SERIES.filter((s) => s.stack === stack).map((s) => (
                 <li key={s.key}>
                   <i aria-hidden="true" style={{ background: s.color, opacity: s.opacity }} />
-                  {s.legend}
+                  {s.label}
                 </li>
               ))}
             </ul>
